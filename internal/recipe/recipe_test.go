@@ -173,25 +173,28 @@ func TestRecipePlans(t *testing.T) {
 }
 
 func TestRecipeRefused(t *testing.T) {
-	cases := map[string]string{
-		`{"module":"tool","later":true}`:                                     "newer than this rexpkg",
-		`{"module":"tool","files":"all"}`:                                    "newer than this rexpkg",
-		`{}`:                                                                 "isn't a Lua module name",
-		`{"module":"../tool"}`:                                               "isn't a Lua module name",
-		`{"module":"tool","files":{"../x":"lua/x"}}`:                         "inside the plugin",
-		`{"module":"tool","files":{"lua":"/etc/x"}}`:                         "inside the plugin",
-		`{"module":"tool","bin":["a/b"]}`:                                    "isn't one command name",
-		`{"module":"tool","bin":["a","a"]}`:                                  "isn't one command name",
-		`{"module":"tool","replace":{"../x":{"@A@":"b"}}}`:                   "isn't a path inside the plugin",
-		`{"module":"tool","replace":{"lua/x.lua":{"@A@":"{home}"}}}`:         "{home} isn't something rexpkg fills in",
-		`{"module":"tool","options":"os.exit()"}`:                            "isn't one Lua table",
-		`{"module":"tool","options":"{} os.exit()"}`:                         "isn't one Lua table",
-		`{"module":"tool","release":{"asset":"../{tag}.tar.gz"}}`:            "isn't a file name",
-		`{"module":"tool","release":{"asset":"t-{sha}.tar.gz"}}`:             "{sha} isn't something rexpkg fills in",
-		`{"module":"tool","release":{"asset":"t.tar.gz","strip":9}}`:         "strip must be",
-		`{"module":"tool","release":{"asset":"t.tar.gz","checksums":"a/b"}}`: "isn't a file name",
+	// Pairs of a recipe and what the refusal has to mention. The registry's
+	// scripts/rexpkg.test.mjs refuses the same ones.
+	cases := [][2]string{
+		{`{"module":"tool","later":true}`, "newer than this rexpkg"},
+		{`{"module":"tool","files":"all"}`, "newer than this rexpkg"},
+		{`{}`, "isn't a Lua module name"},
+		{`{"module":"../tool"}`, "isn't a Lua module name"},
+		{`{"module":"tool","files":{"../x":"lua/x"}}`, "inside the plugin"},
+		{`{"module":"tool","files":{"lua":"/etc/x"}}`, "inside the plugin"},
+		{`{"module":"tool","bin":["a/b"]}`, "isn't one command name"},
+		{`{"module":"tool","bin":["a","a"]}`, "isn't one command name"},
+		{`{"module":"tool","replace":{"../x":{"@A@":"b"}}}`, "isn't a path inside the plugin"},
+		{`{"module":"tool","replace":{"lua/x.lua":{"@A@":"{home}"}}}`, "{home} isn't something rexpkg fills in"},
+		{`{"module":"tool","options":"os.exit()"}`, "isn't one Lua table"},
+		{`{"module":"tool","options":"{} os.exit()"}`, "isn't one Lua table"},
+		{`{"module":"tool","release":{"asset":"../{tag}.tar.gz"}}`, "isn't a file name"},
+		{`{"module":"tool","release":{"asset":"t-{sha}.tar.gz"}}`, "{sha} isn't something rexpkg fills in"},
+		{`{"module":"tool","release":{"asset":"t.tar.gz","strip":9}}`, "strip must be"},
+		{`{"module":"tool","release":{"asset":"t.tar.gz","checksums":"a/b"}}`, "isn't a file name"},
 	}
-	for text, want := range cases {
+	for _, c := range cases {
+		text, want := c[0], c[1]
 		got := For(withRecipe(text))
 		if got.Managed || !strings.Contains(got.Reason, want) {
 			t.Errorf("%s: managed = %v, reason = %q, want it to mention %q", text, got.Managed, got.Reason, want)
