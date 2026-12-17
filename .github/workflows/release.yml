@@ -1,0 +1,116 @@
+name: Release
+
+# Pushing a tag such as v0.2.0 publishes a release:
+#
+# 1. "release" tests, builds rexpkg for macOS and Linux, and attaches the
+#    archives and their checksums to a GitHub release.
+# 2. "homebrew" writes Formula/rexpkg.rb in bedirhangull/homebrew-tap for the
+#    new version and pushes it. The formula builds rexpkg from the tagged
+#    source, so Homebrew needs no signed binary. It pushes with a deploy key
+#    that can write to the tap and nothing else, kept in the secret
+#    HOMEBREW_TAP_DEPLOY_KEY.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go vet ./...
+      - run: go test ./...
+
+      - name: Build the archives
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          mkdir dist
+          for target in darwin/arm64 darwin/amd64 linux/arm64 linux/amd64; do
+            os="${target%/*}" arch="${target#*/}"
+            name="rexpkg_${version}_${os}_${arch}"
+            mkdir "dist/$name"
+            CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" \
+              go build -trimpath -ldflags "-s -w -X main.version=$version" -o "dist/$name/rexpkg" .
+            cp LICENSE README.md "dist/$name/"
+            tar -C dist -czf "dist/$name.tar.gz" "$name"
+            rm -r "dist/$name"
+          done
+          (cd dist && sha256sum *.tar.gz > checksums.txt)
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" dist/* --verify-tag --title "rexpkg ${TAG#v}" --generate-notes
+
+  homebrew:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write the formula
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          url="https://github.com/${GITHUB_REPOSITORY}/archive/refs/tags/${TAG}.tar.gz"
+          sha256="$(curl -fsSL "$url" | sha256sum | cut -d' ' -f1)"
+          mkdir -p tap/Formula
+          cat > tap/Formula/rexpkg.rb <<EOF
+          # Written by the Release workflow of https://github.com/bedirhangull/rexpkg.
+          # Edits here are replaced by the next release.
+          class Rexpkg < Formula
+            desc "Install Rex plugins from the community plugin registry"
+            homepage "https://github.com/bedirhangull/rexpkg"
+            url "${url}"
+            sha256 "${sha256}"
+            license "MIT"
+            head "https://github.com/bedirhangull/rexpkg.git", branch: "main"
+
+            depends_on "go" => :build
+
+            def install
+              system "go", "build", *std_go_args(ldflags: "-s -w -X main.version=#{version}")
+            end
+
+            test do
+              assert_match "rexpkg #{version}", shell_output("#{bin}/rexpkg version")
+              assert_match "rexpkg installs Rex plugins", shell_output("#{bin}/rexpkg help")
+            end
+          end
+          EOF
+          cat tap/Formula/rexpkg.rb
+
+      - name: Push it to the tap
+        env:
+          DEPLOY_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/tap_key
+          chmod 600 ~/.ssh/tap_key
+          curl -fsSL https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com " + .' > ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/tap_key -o IdentitiesOnly=yes"
+
+          git clone --depth 1 git@github.com:bedirhangull/homebrew-tap.git checkout
+          mkdir -p checkout/Formula
+          cp tap/Formula/rexpkg.rb checkout/Formula/rexpkg.rb
+          cd checkout
+          git add Formula/rexpkg.rb
+          if git diff --cached --quiet; then
+            echo "The formula is already at ${TAG}."
+            exit 0
+          fi
+          git -c user.name=bedirhangull -c user.email=109081509+bedirhangull@users.noreply.github.com \
+            commit -m "rexpkg ${TAG#v}"
+          git push origin HEAD:main

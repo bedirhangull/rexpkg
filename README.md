@@ -17,10 +17,11 @@ rexpkg is a community project. It is not affiliated with or endorsed by Superlog
 rexpkg needs `git` and Rex's `rex` command.
 
 ```sh
-go install github.com/bedirhangull/rexpkg@latest
+brew install bedirhangull/tap/rexpkg
+rexpkg init
 ```
 
-Or build it from a clone with `go build -o rexpkg .`. Homebrew is next.
+Or with Go: `go install github.com/bedirhangull/rexpkg@latest`. The [releases](https://github.com/bedirhangull/rexpkg/releases) have builds for macOS and Linux.
 
 ## What it does
 
