@@ -1,0 +1,742 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-17T09:29:11.739Z",
+  "source": "https://github.com/bedirhangull/rex-plugin-registry",
+  "count": 23,
+  "plugins": [
+    {
+      "id": "handoff",
+      "name": "Agent Handoff",
+      "description": "When Claude Code or Codex stops on its usage limit, open another agent in a new tab, already briefed on the last reply.",
+      "type": "action",
+      "repository": "https://github.com/clementrog/rex-handoff",
+      "author": {
+        "name": "Clément Rog",
+        "github": "clementrog"
+      },
+      "license": "MIT",
+      "tags": [
+        "agents",
+        "claude-code",
+        "codex",
+        "handoff",
+        "palette"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "minRexVersion": "1.0.1",
+      "install": {
+        "command": "git clone https://github.com/clementrog/rex-handoff ~/.config/rex/plugins/handoff",
+        "config": "require(\"plugins.handoff\").setup()"
+      },
+      "addedAt": "2026-12-15T11:30:58+01:00",
+      "stars": 0,
+      "updatedAt": "2026-12-14T15:40:25Z",
+      "defaultBranch": "master",
+      "archived": false
+    },
+    {
+      "id": "clickup",
+      "name": "ClickUp",
+      "description": "Browse your ClickUp tasks in a terminal side pane, start one from the command palette, and open it in its own window with a command of your choice.",
+      "type": "action",
+      "repository": "https://github.com/ssk090/rex-clickup",
+      "author": {
+        "name": "ssk090",
+        "github": "ssk090"
+      },
+      "license": "MIT",
+      "tags": [
+        "clickup",
+        "tasks",
+        "tickets",
+        "workflow"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "minRexVersion": "1.0",
+      "install": {
+        "command": "git clone https://github.com/ssk090/rex-clickup ~/.config/rex/plugins/clickup",
+        "config": "require(\"plugins.clickup\").setup()"
+      },
+      "addedAt": "2026-12-17T14:56:02+05:30",
+      "stars": 0,
+      "updatedAt": "2026-12-17T08:01:10Z",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "id": "diffdeck",
+      "name": "DiffDeck",
+      "description": "Toggle a pane with the uncommitted Git changes of the current terminal's folder, across all repositories inside it.",
+      "type": "action",
+      "repository": "https://github.com/sab1tm/rex-diffdeck",
+      "homepage": "https://github.com/sab1tm/diffdeck",
+      "author": {
+        "name": "Sabit Murzaliev",
+        "github": "sab1tm"
+      },
+      "license": "MIT",
+      "tags": [
+        "git",
+        "diff",
+        "review",
+        "changes",
+        "agents"
+      ],
+      "platforms": [
+        "macos",
+        "linux"
+      ],
+      "minRexVersion": "1.0",
+      "install": {
+        "command": "git clone https://github.com/sab1tm/rex-diffdeck ~/.config/rex/plugins/diffdeck",
+        "config": "require(\"plugins.diffdeck\").setup()"
+      },
+      "addedAt": "2026-12-13T22:53:19+05:00",
+      "stars": 0,
+      "updatedAt": "2026-12-16T11:31:00Z",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "id": "diffnote",
+      "name": "Diffnote",
+      "description": "Open diffnote, a terminal UI for reviewing git diffs and leaving line comments, in a floating pane on the focused agent's repo.",
+      "type": "action",
+      "repository": "https://github.com/galihhhp/diffnote",
+      "path": "rex",
+      "author": {
+        "name": "galihhhp",
+        "github": "galihhhp"
+      },
+      "license": "MIT",
+      "tags": [
+        "git",
+        "diff",
+        "review",
+        "code-review",
+        "agents"
+      ],
+      "platforms": [
+        "macos",
+        "linux"
+      ],
+      "install": {
+        "command": "mkdir -p ~/.config/rex/plugins/diffnote && curl -fsSL https://raw.githubusercontent.com/galihhhp/diffnote/main/rex/diffnote.lua -o ~/.config/rex/plugins/diffnote/init.lua",
+        "config": "require(\"plugins.diffnote\").setup({ key = \"cmd+shift+r\" })"
+      },
+      "addedAt": "2026-12-14T13:06:36+07:00",
+      "stars": 0,
+      "updatedAt": "2026-12-15T06:36:16Z",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "id": "herdrex",
+      "name": "Herdrex",
+      "description": "Serve local or SSH Herdr and herdr-core (hc) sessions as Rex hosts, and manage running bridges and floating TUIs from the command palette.",
+      "type": "integration",
+      "repository": "https://github.com/elonnzhang/Herdrex",
+      "author": {
+        "name": "elonnzhang",
+        "github": "elonnzhang"
+      },
+      "license": "MIT",
+      "tags": [
+        "herdr",
+        "multiplexer",
+        "remote-host",
+        "ssh",
+        "agents",
+        "palette"
+      ],
+      "platforms": [
+        "macos",
+        "linux"
+      ],
+      "minRexVersion": "1.0.1",
+      "install": {
+        "command": "curl -fsSL https://raw.githubusercontent.com/elonnzhang/Herdrex/main/install.sh | sh && PATH=\"$HOME/.local/bin:$PATH\" herdrex rex install"
+      },
+      "addedAt": "2026-12-17T15:25:12+08:00",
+      "stars": 10,
+      "updatedAt": "2026-12-17T09:13:58Z",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "id": "homemade",
+      "name": "Homemade",
+      "description": "Open, wake, sleep and create your Homemade VMs from the command palette, with an SSH session in a new tab.",
+      "type": "action",
+      "repository": "https://github.com/usehomemade/rex-homemade",
+      "homepage": "https://docs.homemade.dev/rex",
+      "author": {
+        "name": "Homemade",
+        "github": "tunctn"
+      },
+      "license": "MIT",
+      "tags": [
+        "homemade",
+        "vm",
+        "ssh",
+        "remote",
+        "cloud",
+        "palette"
+      ],
+      "minRexVersion": "1.0.1",
+      "install": {
+        "command": "mkdir -p ~/.config/rex && curl -fsSL -o ~/.config/rex/homemade.lua https://raw.githubusercontent.com/usehomemade/rex-homemade/main/homemade.lua",
+        "config": "require(\"homemade\").setup()"
+      },
+      "addedAt": "2026-12-16T14:57:34+03:00",
+      "stars": 0,
+      "updatedAt": "2026-12-15T16:13:58Z",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "id": "jira",
+      "name": "Jira",
+      "description": "Pick one of your Jira issues from the command palette. It moves to In Progress and opens in its own window, with a command of your choice.",
+      "type": "action",
+      "repository": "https://github.com/herenereh/rex-jira",
+      "author": {
+        "name": "herenereh",
+        "github": "herenereh"
+      },
+      "license": "MIT",
+      "tags": [
+        "jira",
+        "issues",
+        "tickets",
+        "workflow",
+        "atlassian"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "minRexVersion": "1.0.1",
+      "install": {
+        "command": "git clone https://github.com/herenereh/rex-jira ~/.config/rex/plugins/jira",
+        "config": "require(\"plugins.jira\").setup{ site = \"your-team.atlassian.net\", email = \"you@example.com\" }"
+      },
+      "addedAt": "2026-12-14T10:33:17+03:00",
+      "stars": 0,
+      "updatedAt": "2026-12-14T07:15:08Z",
+      "defaultBranch": "master",
+      "archived": false
+    },
+    {
+      "id": "leaf",
+      "name": "Leaf",
+      "description": "Read PDFs, Markdown and office files, review diffs, PRs and agent plans, and open a whiteboard, WebKit browser or mobile simulator in a Rex pane.",
+      "type": "integration",
+      "repository": "https://github.com/DeepanshuMishraa/leaf",
+      "homepage": "https://leaf.dipxsy.app",
+      "author": {
+        "name": "Deepanshu Mishra",
+        "github": "DeepanshuMishraa"
+      },
+      "license": "MIT",
+      "tags": [
+        "reader",
+        "pdf",
+        "diff",
+        "browser",
+        "simulator",
+        "agents"
+      ],
+      "platforms": [
+        "macos",
+        "linux"
+      ],
+      "minRexVersion": "1.0.1",
+      "install": {
+        "command": "command -v leaf >/dev/null 2>&1 || curl -fsSL https://raw.githubusercontent.com/DeepanshuMishraa/leaf/main/site/public/install.sh | sh && PATH=\"$HOME/.local/bin:$PATH\" leaf rex install"
+      },
+      "addedAt": "2026-12-17T15:25:19+08:00",
+      "stars": 966,
+      "updatedAt": "2026-12-17T09:23:21Z",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "id": "linear",
+      "name": "Linear",
+      "description": "Pick one of your Linear issues from the command palette. It moves to In Progress and opens in its own window, with a command of your choice.",
+      "type": "action",
+      "repository": "https://github.com/bedirhangull/rex-linear",
+      "author": {
+        "name": "bedirhangull",
+        "github": "bedirhangull"
+      },
+      "license": "MIT",
+      "tags": [
+        "linear",
+        "issues",
+        "tickets",
+        "workflow"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "minRexVersion": "1.0.1",
+      "install": {
+        "command": "git clone https://github.com/bedirhangull/rex-linear ~/.config/rex/plugins/linear",
+        "config": "require(\"plugins.linear\").setup()"
+      },
+      "addedAt": "2026-12-09T15:13:34+03:00",
+      "stars": 0,
+      "updatedAt": "2026-12-09T12:08:42Z",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "id": "revyl-rex",
+      "name": "Revyl",
+      "description": "Revyl cloud iPhones, Android devices and cloud Macs, live and touchable in a Rex pane beside your agent.",
+      "type": "integration",
+      "repository": "https://github.com/RevylAI/revyl-rex",
+      "author": {
+        "name": "Revyl",
+        "github": "RevylAI"
+      },
+      "license": "MIT",
+      "tags": [
+        "ios",
+        "android",
+        "devices",
+        "agents",
+        "testing"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "minRexVersion": "1.0.0",
+      "install": {
+        "command": "curl -fsSL https://raw.githubusercontent.com/RevylAI/revyl-rex/main/install.sh | sh"
+      },
+      "addedAt": "2026-12-10T18:32:18Z",
+      "stars": 0,
+      "updatedAt": "2026-12-10T16:37:09Z",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "id": "numpane",
+      "name": "Rex Numbered Pane",
+      "description": "Number split-pane headers in Rex and jump to panes with Ctrl+1 through Ctrl+9.",
+      "type": "keymap",
+      "repository": "https://github.com/cxa/rext",
+      "path": "plugins/numpane",
+      "homepage": "https://github.com/cxa/rext/tree/main/plugins/numpane",
+      "author": {
+        "name": "realazy",
+        "github": "cxa"
+      },
+      "license": "MIT",
+      "tags": [
+        "panes",
+        "navigation",
+        "shortcuts"
+      ],
+      "install": {
+        "command": "(\n  installer=$(mktemp) || exit\n  trap 'rm -f \"$installer\"' EXIT\n  curl -fsSL https://raw.githubusercontent.com/cxa/rext/main/install.sh -o \"$installer\" &&\n    sh \"$installer\" numpane\n)"
+      },
+      "addedAt": "2026-12-17T15:24:57+08:00",
+      "stars": 0,
+      "updatedAt": "2026-12-12T14:04:16Z",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "id": "rex-agent-resume",
+      "name": "rex-agent-resume",
+      "description": "Restores coding agents including agy, codex, and pi across Rex server restarts with tiered permission matching, OSC 7577 hooks, and proxy preservation.",
+      "type": "integration",
+      "repository": "https://github.com/wuyuxiangX/rex-agent-resume",
+      "author": {
+        "name": "wuyuxiangX",
+        "github": "wuyuxiangX"
+      },
+      "license": "MIT",
+      "tags": [
+        "resume",
+        "recovery",
+        "agents",
+        "codex",
+        "osc7577",
+        "proxy"
+      ],
+      "platforms": [
+        "macos",
+        "linux"
+      ],
+      "minRexVersion": "1.0",
+      "install": {
+        "command": "curl -fsSL https://raw.githubusercontent.com/wuyuxiangX/rex-agent-resume/main/install.sh | sh",
+        "config": "require(\"rex-agent-resume\").setup{}"
+      },
+      "addedAt": "2026-12-17T17:28:03+08:00",
+      "stars": 0,
+      "updatedAt": "2026-12-17T05:56:11Z",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "id": "rex-beside",
+      "name": "rex-beside",
+      "description": "Runs commands and shows documents, code reviews and other coding agents in panes beside the one you type in.",
+      "type": "integration",
+      "repository": "https://github.com/olujicz/rex-beside",
+      "author": {
+        "name": "Zoran Olujic",
+        "github": "olujicz"
+      },
+      "license": "MIT",
+      "tags": [
+        "panes",
+        "code-review",
+        "markdown",
+        "agents"
+      ],
+      "platforms": [
+        "macos",
+        "linux"
+      ],
+      "install": {
+        "command": "git clone https://github.com/olujicz/rex-beside ~/.local/share/rex-beside && ~/.local/share/rex-beside/install.sh",
+        "config": "require(\"rex-beside\").setup{}"
+      },
+      "addedAt": "2026-12-16T12:58:25+01:00",
+      "stars": 0,
+      "updatedAt": "2026-12-16T20:59:20Z",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "id": "rex-crew",
+      "name": "rex-crew",
+      "description": "Run a crew of coding agents (Claude Code, Codex, OpenCode) side by side in a Rex tab, led by one agent.",
+      "type": "integration",
+      "repository": "https://github.com/Ashon/rex-crew",
+      "author": {
+        "name": "ashon",
+        "github": "Ashon"
+      },
+      "license": "MIT",
+      "tags": [
+        "agents",
+        "multi-agent",
+        "claude-code",
+        "codex",
+        "opencode",
+        "skills"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "minRexVersion": "1.0.1",
+      "install": {
+        "command": "git clone https://github.com/Ashon/rex-crew.git ~/git/rex-crew && ~/git/rex-crew/install.sh"
+      },
+      "addedAt": "2026-12-12T16:33:44+09:00",
+      "stars": 1,
+      "updatedAt": "2026-12-15T18:25:56Z",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "id": "download",
+      "name": "rex-download",
+      "description": "Download a file from the focused terminal's machine, local or remote, with a picker or from a copied file name.",
+      "type": "action",
+      "repository": "https://github.com/williamrowell/rex-download",
+      "author": {
+        "name": "Billy Rowell",
+        "github": "williamrowell"
+      },
+      "license": "MIT",
+      "tags": [
+        "download",
+        "files",
+        "remote",
+        "ssh",
+        "tailscale",
+        "palette"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "minRexVersion": "1.0",
+      "install": {
+        "command": "mkdir -p ~/.config/rex && curl -fsSL -o ~/.config/rex/download.lua https://raw.githubusercontent.com/williamrowell/rex-download/main/download.lua",
+        "config": "require(\"download\").setup{ key = \"alt+cmd+s\", selection_key = \"alt+shift+cmd+s\" }"
+      },
+      "addedAt": "2026-12-17T02:24:43-05:00",
+      "stars": 1,
+      "updatedAt": "2026-12-16T17:44:48Z",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "id": "filecmd",
+      "name": "rex-filecmd",
+      "description": "Run a command of your choice, such as samtools or less, on a copied file path in a floating pane.",
+      "type": "action",
+      "repository": "https://github.com/williamrowell/rex-filecmd",
+      "author": {
+        "name": "Billy Rowell",
+        "github": "williamrowell"
+      },
+      "license": "MIT",
+      "tags": [
+        "files",
+        "commands",
+        "clipboard",
+        "floating-pane",
+        "bioinformatics",
+        "palette"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "minRexVersion": "1.0",
+      "install": {
+        "command": "mkdir -p ~/.config/rex && curl -fsSL -o ~/.config/rex/filecmd.lua https://raw.githubusercontent.com/williamrowell/rex-filecmd/main/filecmd.lua",
+        "config": "require(\"filecmd\").setup{ key = \"alt+cmd+o\" }"
+      },
+      "addedAt": "2026-12-17T02:24:50-05:00",
+      "stars": 1,
+      "updatedAt": "2026-12-16T17:44:46Z",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "id": "rex-fingers",
+      "name": "rex-fingers",
+      "description": "Letter hints over the paths, URLs, hashes, and agent resume commands in a pane; type a hint to copy, paste, or open it",
+      "type": "action",
+      "repository": "https://github.com/xeind/rex-fingers",
+      "author": {
+        "name": "xeind",
+        "github": "xeind"
+      },
+      "license": "MIT",
+      "tags": [
+        "hints",
+        "copy",
+        "clipboard",
+        "keyboard",
+        "agents",
+        "tmux-fingers"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "minRexVersion": "1.0",
+      "install": {
+        "command": "sh -c 'script=$(curl -fsSL https://raw.githubusercontent.com/xeind/rex-fingers/main/scripts/install.sh) && sh -c \"$script\"'",
+        "config": "local fingers_dir = os.getenv(\"HOME\") .. \"/.config/rex/plugins/rex-fingers\"\nlocal fingers = dofile(fingers_dir .. \"/lua/rex-fingers/init.lua\")\nfingers.setup{ binary = fingers_dir .. \"/bin/rex-fingers\" }"
+      },
+      "addedAt": "2026-12-17T10:25:05+03:00",
+      "stars": 16,
+      "updatedAt": "2026-12-16T14:52:27Z",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "id": "rex-hostcolor",
+      "name": "rex-hostcolor",
+      "description": "Tints ssh panes by host and shows the host, nested ssh hops and root shells in the pane header.",
+      "type": "events",
+      "repository": "https://github.com/williamrowell/rex-hostcolor",
+      "author": {
+        "name": "Billy Rowell",
+        "github": "williamrowell"
+      },
+      "license": "MIT",
+      "tags": [
+        "ssh",
+        "remote",
+        "colors",
+        "root",
+        "panes"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "minRexVersion": "1.0",
+      "install": {
+        "command": "git clone https://github.com/williamrowell/rex-hostcolor ~/.local/share/rex-hostcolor && ~/.local/share/rex-hostcolor/install.sh"
+      },
+      "addedAt": "2026-12-17T02:24:36-05:00",
+      "stars": 1,
+      "updatedAt": "2026-12-16T17:47:29Z",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "id": "rex-routines",
+      "name": "rex-routines",
+      "description": "Start saved prompts for coding agents in Rex tabs, by hand or on a cron schedule, and see each agent's status in a live view.",
+      "type": "action",
+      "repository": "https://github.com/hermanschutte/rex-routines",
+      "author": {
+        "name": "hermanschutte",
+        "github": "hermanschutte"
+      },
+      "license": "MIT",
+      "tags": [
+        "agents",
+        "claude-code",
+        "schedule",
+        "cron",
+        "palette",
+        "dashboard"
+      ],
+      "platforms": [
+        "macos",
+        "linux"
+      ],
+      "minRexVersion": "1.0.1",
+      "install": {
+        "command": "git clone https://github.com/hermanschutte/rex-routines ~/.config/rex/rex-routines",
+        "config": "require(\"rex-routines\").setup{ key = \"shift+cmd+r\" }"
+      },
+      "addedAt": "2026-12-16T13:58:16+02:00",
+      "stars": 0,
+      "updatedAt": "2026-12-16T18:31:47Z",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "id": "rex-worktree",
+      "name": "rex-worktree",
+      "description": "Maps each Git repository to a Rex session and each worktree to a tab, with native branch pickers, sub-millisecond removal, and .env copy hooks.",
+      "type": "action",
+      "repository": "https://github.com/wuyuxiangX/rex-worktree",
+      "author": {
+        "name": "wuyuxiangX",
+        "github": "wuyuxiangX"
+      },
+      "license": "MIT",
+      "tags": [
+        "git",
+        "worktree",
+        "sessions",
+        "tabs",
+        "picker",
+        "agents"
+      ],
+      "platforms": [
+        "macos",
+        "linux"
+      ],
+      "minRexVersion": "1.0",
+      "install": {
+        "command": "curl -fsSL https://raw.githubusercontent.com/wuyuxiangX/rex-worktree/main/install.sh | sh",
+        "config": "require(\"rex-worktree\").setup{}"
+      },
+      "addedAt": "2026-12-17T17:27:57+08:00",
+      "stars": 0,
+      "updatedAt": "2026-12-17T05:56:08Z",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "id": "rexcraft",
+      "name": "rexcraft",
+      "description": "Key bindings and commands for Rex that open coding agents in splits, floating panes, worker tabs, worktrees or on remote hosts.",
+      "type": "integration",
+      "repository": "https://github.com/prashanth-cn/rexcraft",
+      "author": {
+        "name": "Prashanth",
+        "github": "prashanth-cn"
+      },
+      "license": "MIT",
+      "platforms": [
+        "macos"
+      ],
+      "install": {
+        "command": "curl -fsSL https://raw.githubusercontent.com/prashanth-cn/rexcraft/main/install.sh | bash"
+      },
+      "tags": [],
+      "addedAt": "2026-12-17T12:28:44+03:00",
+      "stars": 8,
+      "updatedAt": "2026-12-06T22:38:00Z",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "id": "rexphone",
+      "name": "RexPhone",
+      "description": "Control your own Android phone or emulator in a Rex pane beside your coding agent, or watch a Lusor Cloud session.",
+      "type": "integration",
+      "repository": "https://github.com/lusor-ai/rexphone",
+      "homepage": "https://lusor.ai/blog/rexphone",
+      "author": {
+        "name": "Lusor",
+        "github": "lusor-ai"
+      },
+      "license": "MIT",
+      "tags": [
+        "android",
+        "emulator",
+        "adb",
+        "devices",
+        "testing",
+        "agents"
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "install": {
+        "command": "git clone https://github.com/lusor-ai/rexphone.git && cd rexphone && ./install.sh"
+      },
+      "addedAt": "2026-12-17T02:24:29-05:00",
+      "stars": 4,
+      "updatedAt": "2026-12-16T12:42:18Z",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "id": "tuist-rex",
+      "name": "Tuist",
+      "description": "Tuist Mac and Linux sandboxes, and a live, touchable iOS simulator, in a Rex pane beside your agent.",
+      "type": "integration",
+      "repository": "https://github.com/tuist/tuist",
+      "path": "rex",
+      "homepage": "https://tuist.dev/en/docs/guides/features/sandboxes/rex",
+      "author": {
+        "name": "Tuist",
+        "github": "pepicrft"
+      },
+      "license": "MIT",
+      "tags": [
+        "ios",
+        "simulator",
+        "sandboxes",
+        "agents",
+        "xcode"
+      ],
+      "platforms": [
+        "macos",
+        "linux"
+      ],
+      "minRexVersion": "1.0",
+      "install": {
+        "command": "curl -fsSL https://raw.githubusercontent.com/tuist/tuist/main/rex/install.sh | sh"
+      },
+      "addedAt": "2026-12-13T20:56:08+03:00",
+      "stars": 5883,
+      "updatedAt": "2026-12-17T09:27:01Z",
+      "defaultBranch": "main",
+      "archived": false
+    }
+  ]
+}
