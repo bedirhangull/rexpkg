@@ -174,7 +174,7 @@ func (a *app) install(reg *registry.Registry, lock *store.Lock, id string) error
 		return errors.New("the registry has no plugin by that id: try rexpkg search")
 	}
 	if l := lock.Get(id); l != nil {
-		a.say("%s is already installed at %s. rexpkg update %s gets the latest.", id, gitsrc.Short(l.Commit), id)
+		a.say("%s is already installed at %s. rexpkg update %s gets the latest.", id, l.At(), id)
 		return nil
 	}
 	plan := recipe.For(*e)
@@ -189,6 +189,9 @@ func (a *app) install(reg *registry.Registry, lock *store.Lock, id string) error
 	if err := a.checkNotLoadedByHand(plan, id); err != nil {
 		return err
 	}
+	if err := a.checkArranged(plan, id); err != nil {
+		return err
+	}
 	a.warnPlatform(*e)
 
 	base, err := validateFunc(p.Config)
@@ -200,16 +203,20 @@ func (a *app) install(reg *registry.Registry, lock *store.Lock, id string) error
 	if a.o.ref != "" {
 		ref = a.o.ref
 	}
-	co, err := a.fetcher.Fetch(e.Repository, ref)
+	co, err := a.fetch(e.Repository, plan, ref)
 	if err != nil {
 		return err
 	}
 	defer co.Close()
-	a.say("%s: %s at %s (%s)", id, e.Repository, gitsrc.Short(co.Commit), e.License)
+	a.say("%s: %s at %s (%s)", id, e.Repository, at(co), e.License)
 
 	t := newTxn()
 	defer t.cleanup()
-	files, err := a.stage(t, co, plan.Source, id)
+	files, err := a.stage(t, co, plan, plan.Source, id)
+	if err != nil {
+		return t.fail(err)
+	}
+	links, rep, err := a.link(t, id, commandsOf(plan), nil)
 	if err != nil {
 		return t.fail(err)
 	}
@@ -221,6 +228,9 @@ func (a *app) install(reg *registry.Registry, lock *store.Lock, id string) error
 	seeded := ""
 	if !store.HasOption(string(optionsText), id) {
 		seeded = plan.Options
+		if plan.Recipe != nil {
+			seeded = recipe.Fill(seeded, dest)
+		}
 		if a.o.bare {
 			seeded = "{}"
 		}
@@ -238,6 +248,7 @@ func (a *app) install(reg *registry.Registry, lock *store.Lock, id string) error
 	lock.Put(store.Locked{
 		ID: id, Repository: e.Repository, Commit: co.Commit, Source: source,
 		Module: plan.Module, Files: files, Installed: nowFunc().UTC(),
+		Recipe: plan.RecipeHash, Tag: co.Tag, Digest: co.Digest, Links: links,
 	})
 	if err := a.writeLock(t, lock); err != nil {
 		lock.Remove(id)
@@ -258,15 +269,23 @@ func (a *app) install(reg *registry.Registry, lock *store.Lock, id string) error
 	a.reload = true
 
 	a.describe(id, base, now)
+	a.sayLinks(id, rep)
 	switch {
 	case seeded == "{}":
 		a.say("  options: none set. Add any to [%q] in rexpkg/options.lua.", id)
+	case seeded != "" && plan.Recipe != nil:
+		a.say("  options: start as %s. Check them in rexpkg/options.lua.", seeded)
 	case seeded != "":
 		a.say("  options: the listing's %s. Check them in rexpkg/options.lua.", seeded)
 	default:
 		a.say("  options: kept the [%q] entry already in rexpkg/options.lua.", id)
 	}
 	a.say("✓ installed %s", id)
+	if plan.Recipe != nil {
+		for _, note := range plan.Recipe.Notes {
+			a.say("  note: %s", recipe.Fill(note, dest))
+		}
+	}
 	return nil
 }
 
@@ -307,38 +326,65 @@ func (a *app) update(reg *registry.Registry, lock *store.Lock, id string) error 
 
 	// An update follows the branch, tag or commit the plugin was installed
 	// from, so one installed with --ref <commit> stays where it is. Where the
-	// Lua is comes from the listing, in case it moved.
-	repo, src, module := prev.Repository, prev.Source, prev.Module
-	if e := reg.Find(id); e == nil {
-		a.warn("%s is no longer in the registry; updating it from %s", id, repo)
-	} else if plan := recipe.For(*e); plan.Managed {
-		if e.Repository != repo || plan.Source.Kind != src.Kind || plan.Source.Path != src.Path {
-			a.say("%s: its listing moved to %s %s", id, e.Repository, describeSource(plan.Source))
-		}
-		repo, module = e.Repository, plan.Module
-		src = recipe.Source{Kind: plan.Source.Kind, Path: plan.Source.Path, Ref: prev.Source.Ref}
+	// files are comes from the registry, in case that changed.
+	plan := recipe.Plan{Managed: true, Source: prev.Source, Module: prev.Module}
+	repo := prev.Repository
+	e := reg.Find(id)
+	var listed recipe.Plan
+	if e != nil {
+		listed = recipe.For(*e)
 	}
+	switch {
+	case e != nil && listed.Managed:
+		if e.Repository != repo || listed.Source.Kind != prev.Source.Kind || listed.Source.Path != prev.Source.Path {
+			a.say("%s: its listing moved to %s %s", id, e.Repository, describeSource(listed.Source))
+		}
+		repo, plan = e.Repository, listed
+		plan.Source.Ref = prev.Source.Ref
+		if (plan.Source.Kind == recipe.Release) != (prev.Source.Kind == recipe.Release) {
+			// A branch isn't a release tag, nor the other way round.
+			plan.Source.Ref = ""
+		}
+	case prev.Arranged():
+		why := "it's no longer in the registry"
+		if e != nil {
+			why = "rexpkg no longer installs it (" + listed.Reason + ")"
+		}
+		return fmt.Errorf("%s, and rexpkg needs its recipe from there to update it. It stays at %s", why, prev.At())
+	case e == nil:
+		a.warn("%s is no longer in the registry; updating it from %s", id, repo)
+	}
+	src := plan.Source
 
-	co, err := a.fetcher.Fetch(repo, src.Ref)
+	co, err := a.fetch(repo, plan, src.Ref)
 	if err != nil {
 		return err
 	}
 	defer co.Close()
-	if co.Commit == prev.Commit && repo == prev.Repository && src == prev.Source {
-		a.say("%s is up to date (%s).", id, gitsrc.Short(co.Commit))
+	same := co.Commit == prev.Commit && co.Tag == prev.Tag && repo == prev.Repository
+	if same && src == prev.Source && plan.RecipeHash == prev.Recipe {
+		a.say("%s is up to date (%s).", id, at(co))
 		return nil
 	}
 
-	a.say("%s: %s → %s", id, gitsrc.Short(prev.Commit), gitsrc.Short(co.Commit))
-	if repo == prev.Repository {
-		if commits, err := co.Log(prev.Commit, co.Commit, src.Path); err != nil {
-			a.say("  %v", err)
-		} else {
-			for _, c := range commits {
-				a.say("  %s", c)
-			}
-			if stat, err := co.DiffStat(prev.Commit, co.Commit, src.Path); err == nil && stat != "" {
-				a.say("%s", indent(stat, "  "))
+	switch {
+	case same:
+		a.say("%s: the registry changed how it's installed; %s gets installed again", id, at(co))
+	case co.Tag != "":
+		a.say("%s: %s → %s", id, prev.At(), at(co))
+		a.say("  what changed: %s/releases/tag/%s", repo, co.Tag)
+	default:
+		a.say("%s: %s → %s", id, prev.At(), at(co))
+		if repo == prev.Repository && prev.Commit != "" {
+			if commits, err := co.Log(prev.Commit, co.Commit, src.Path); err != nil {
+				a.say("  %v", err)
+			} else {
+				for _, c := range commits {
+					a.say("  %s", c)
+				}
+				if stat, err := co.DiffStat(prev.Commit, co.Commit, src.Path); err == nil && stat != "" {
+					a.say("%s", indent(stat, "  "))
+				}
 			}
 		}
 	}
@@ -348,12 +394,15 @@ func (a *app) update(reg *registry.Registry, lock *store.Lock, id string) error 
 	if state := a.localState(prev); state == "edited" && !a.o.force {
 		return fmt.Errorf("plugins/%s has local edits that updating would overwrite: pass --force to update anyway", id)
 	}
+	if err := a.checkArranged(plan, id); err != nil {
+		return err
+	}
 	ok, err := a.confirm(fmt.Sprintf("Update %s?", id))
 	if err != nil {
 		return err
 	}
 	if !ok {
-		a.say("Left %s at %s.", id, gitsrc.Short(prev.Commit))
+		a.say("Left %s at %s.", id, prev.At())
 		return nil
 	}
 
@@ -363,12 +412,17 @@ func (a *app) update(reg *registry.Registry, lock *store.Lock, id string) error 
 	}
 	t := newTxn()
 	defer t.cleanup()
-	files, err := a.stage(t, co, src, id)
+	files, err := a.stage(t, co, plan, src, id)
+	if err != nil {
+		return t.fail(err)
+	}
+	links, rep, err := a.link(t, id, commandsOf(plan), prev.Links)
 	if err != nil {
 		return t.fail(err)
 	}
 	updated := prev
-	updated.Repository, updated.Commit, updated.Source, updated.Module, updated.Files = repo, co.Commit, src, module, files
+	updated.Repository, updated.Commit, updated.Source, updated.Module, updated.Files = repo, co.Commit, src, plan.Module, files
+	updated.Recipe, updated.Tag, updated.Digest, updated.Links = plan.RecipeHash, co.Tag, co.Digest, links
 	when := nowFunc().UTC()
 	updated.Updated = &when
 	lock.Put(updated)
@@ -384,13 +438,22 @@ func (a *app) update(reg *registry.Registry, lock *store.Lock, id string) error 
 	if problems := a.problems(base, now, id); len(problems) > 0 {
 		lock.Put(prev)
 		t.rollback()
-		return fmt.Errorf("the new version didn't load, so rexpkg kept %s:\n%s", gitsrc.Short(prev.Commit), bullets(problems))
+		return fmt.Errorf("the new version didn't load, so rexpkg kept %s:\n%s", prev.At(), bullets(problems))
 	}
 	t.commit()
 	a.reload = true
 	a.describe(id, base, now)
-	a.say("✓ updated %s to %s", id, gitsrc.Short(co.Commit))
+	a.sayLinks(id, rep)
+	a.say("✓ updated %s to %s", id, at(co))
 	return nil
+}
+
+// commandsOf lists the commands a plan's recipe links.
+func commandsOf(plan recipe.Plan) []string {
+	if plan.Recipe == nil {
+		return nil
+	}
+	return plan.Recipe.Bin
 }
 
 func (a *app) cmdRemove(ids []string) error {
@@ -426,6 +489,13 @@ func (a *app) remove(lock *store.Lock, id string) error {
 	}
 	t := newTxn()
 	defer t.cleanup()
+	for _, l := range prev.Links {
+		if a.ours(l.Path, id) {
+			if err := t.moveAway(l.Path); err != nil {
+				return t.fail(err)
+			}
+		}
+	}
 	dir := a.paths.PluginDir(id)
 	if fileExists(dir) {
 		if err := t.moveAway(dir); err != nil {
@@ -454,12 +524,20 @@ func (a *app) remove(lock *store.Lock, id string) error {
 }
 
 // stage copies the plugin into place and returns the hash of its files.
-func (a *app) stage(t *txn, co *gitsrc.Checkout, src recipe.Source, id string) (string, error) {
+func (a *app) stage(t *txn, co *gitsrc.Checkout, plan recipe.Plan, src recipe.Source, id string) (string, error) {
 	dest := a.paths.PluginDir(id)
 	staging := filepath.Join(a.paths.Plugins, "."+id+".rexpkg-new")
 	os.RemoveAll(staging)
 	t.removeAlways(staging)
-	skipped, err := gitsrc.Stage(co, src, staging)
+	var skipped []string
+	var err error
+	if plan.Recipe != nil {
+		if skipped, err = gitsrc.Arrange(co, plan.Recipe.Files, staging); err == nil {
+			err = finishTree(staging, dest, plan)
+		}
+	} else {
+		skipped, err = gitsrc.Stage(co, src, staging)
+	}
 	if err != nil {
 		return "", err
 	}
@@ -545,6 +623,8 @@ func (a *app) problems(base, now *rex.Result, id string) []string {
 	return out
 }
 
+const maxKeysShown = 8
+
 // describe prints what a plugin defines and binds, and what it clashes with.
 func (a *app) describe(id string, base, now *rex.Result) {
 	dirs := a.configDirs()
@@ -564,6 +644,10 @@ func (a *app) describe(id string, base, now *rex.Result) {
 		if originOf(b.Source, dirs) == id {
 			keys = append(keys, keyName(b)+" → "+target(b))
 		}
+	}
+	// A plugin with a key mode of its own binds dozens; the first few say enough.
+	if more := len(keys) - maxKeysShown; more > 1 {
+		keys = append(keys[:maxKeysShown], fmt.Sprintf("and %d more", more))
 	}
 	if len(keys) > 0 {
 		a.say("  keys:    %s", strings.Join(keys, ", "))
@@ -688,6 +772,12 @@ func target(b rex.Binding) string {
 }
 
 func describeSource(s recipe.Source) string {
+	switch s.Kind {
+	case recipe.Tree:
+		return "(arranged by the registry's recipe)"
+	case recipe.Release:
+		return "(its latest release, arranged by the registry's recipe)"
+	}
 	if s.Path == "" {
 		return "(repository root)"
 	}

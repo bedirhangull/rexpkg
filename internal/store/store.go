@@ -5,6 +5,10 @@
 //	rexpkg/options.lua    plugin options, the person's to edit
 //	rexpkg/lock.json      what is installed, from which commit
 //	plugins/<id>/         each plugin rexpkg installed
+//
+// A plugin installed from a registry recipe keeps its Lua in plugins/<id>/lua
+// and its commands in plugins/<id>/bin. rexpkg links those commands into a
+// bin folder, ~/.local/bin unless told otherwise.
 package store
 
 import (
@@ -110,9 +114,48 @@ type Locked struct {
 	Files      string        `json:"files"` // HashTree of plugins/<id> right after rexpkg wrote it
 	Installed  time.Time     `json:"installed"`
 	Updated    *time.Time    `json:"updated,omitempty"`
+
+	// The rest is set for a plugin installed from a registry recipe.
+
+	// Recipe is the hash of the recipe that arranged the files.
+	Recipe string `json:"recipe,omitempty"`
+	// Tag and Digest are the release and the SHA-256 of its archive, for a
+	// plugin installed from one. Commit is empty then.
+	Tag    string `json:"tag,omitempty"`
+	Digest string `json:"digest,omitempty"`
+	// Links are the commands rexpkg linked into a bin folder.
+	Links []Link `json:"links,omitempty"`
+}
+
+// Link is one command linked into a bin folder: Path is the link, and it
+// points at plugins/<id>/bin/<Name>.
+type Link struct {
+	Name string `json:"name"`
+	Path string `json:"path"`
+}
+
+// Arranged reports whether a registry recipe arranged the plugin's files,
+// so its Lua is under plugins/<id>/lua.
+func (l Locked) Arranged() bool {
+	return l.Source.Kind == recipe.Tree || l.Source.Kind == recipe.Release
+}
+
+// At names the version that is installed: the release tag, or the short commit.
+func (l Locked) At() string {
+	if l.Tag != "" {
+		return l.Tag
+	}
+	if len(l.Commit) > 7 {
+		return l.Commit[:7]
+	}
+	return l.Commit
 }
 
 // Lock is rexpkg/lock.json. Plugins load in the order they appear.
+//
+// The file is version 1 until a plugin installed from a recipe is in it, and
+// version 2 from then on, so a rexpkg from before recipes says it is too old
+// instead of writing a loader that leaves those plugins out.
 type Lock struct {
 	Version int      `json:"version"`
 	Plugins []Locked `json:"plugins"`
@@ -131,8 +174,8 @@ func ReadLock(path string) (*Lock, error) {
 	if err := json.Unmarshal(data, &l); err != nil {
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
-	if l.Version != 1 {
-		return nil, fmt.Errorf("%s is version %d and this rexpkg reads version 1: update rexpkg", path, l.Version)
+	if l.Version != 1 && l.Version != 2 {
+		return nil, fmt.Errorf("%s is version %d and this rexpkg reads versions 1 and 2: update rexpkg", path, l.Version)
 	}
 	if l.Plugins == nil {
 		l.Plugins = []Locked{}
@@ -142,6 +185,12 @@ func ReadLock(path string) (*Lock, error) {
 
 // Encode returns the lock file's text.
 func (l *Lock) Encode() []byte {
+	l.Version = 1
+	for _, p := range l.Plugins {
+		if p.Arranged() {
+			l.Version = 2
+		}
+	}
 	data, _ := json.MarshalIndent(l, "", "  ")
 	return append(data, '\n')
 }
@@ -200,8 +249,22 @@ elseif type(options) ~= "table" then
   options = {}
 end
 
-local function load_plugin(id, module)
+-- The folder init.lua is in, worked out from where this file is.
+local here = debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*)[/\\]rexpkg[/\\]init%.lua$")
+
+-- A plugin installed from a registry recipe keeps its Lua in
+-- plugins/<id>/lua, which goes on package.path after your own folders.
+local function add_root(id)
+  if not here then error("rexpkg couldn't work out which folder its loader is in", 0) end
+  local root = here .. "/plugins/" .. id .. "/lua/"
+  if not package.path:find(root, 1, true) then
+    package.path = package.path .. ";" .. root .. "?.lua;" .. root .. "?/init.lua"
+  end
+end
+
+local function load_plugin(id, module, root)
   local loaded, err = pcall(function()
+    if root then add_root(id) end
     local plugin = require(module)
     if type(plugin) == "table" and type(plugin.setup) == "function" then
       plugin.setup(options[id] or {})
@@ -232,6 +295,10 @@ func Loader(l *Lock) string {
 	var b strings.Builder
 	b.WriteString(loaderHead)
 	for _, p := range l.Plugins {
+		if p.Arranged() {
+			fmt.Fprintf(&b, "load_plugin(%s, %s, true)\n", luaString(p.ID), luaString(p.Module))
+			continue
+		}
 		fmt.Fprintf(&b, "load_plugin(%s, %s)\n", luaString(p.ID), luaString(p.Module))
 	}
 	if len(l.Plugins) == 0 {

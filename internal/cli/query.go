@@ -4,10 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"sort"
 	"strings"
 	"text/tabwriter"
 
-	"github.com/bedirhangull/rexpkg/internal/gitsrc"
 	"github.com/bedirhangull/rexpkg/internal/recipe"
 	"github.com/bedirhangull/rexpkg/internal/registry"
 	"github.com/bedirhangull/rexpkg/internal/store"
@@ -94,7 +94,7 @@ func (a *app) cmdInfo(args []string) error {
 	}
 	if lock, err := store.ReadLock(a.paths.Lock); err == nil {
 		if l := lock.Get(e.ID); l != nil {
-			fmt.Fprintf(tw, "installed:\t%s on %s\n", gitsrc.Short(l.Commit), l.Installed.Local().Format("2006-01-02"))
+			fmt.Fprintf(tw, "installed:\t%s on %s\n", l.At(), l.Installed.Local().Format("2006-01-02"))
 		}
 	}
 	tw.Flush()
@@ -113,6 +113,10 @@ func (a *app) cmdInfo(args []string) error {
 		}
 		return nil
 	}
+	if plan.Recipe != nil {
+		a.infoRecipe(*e, plan)
+		return nil
+	}
 	what := "the repository"
 	switch {
 	case plan.Source.Kind == recipe.File:
@@ -128,6 +132,46 @@ func (a *app) cmdInfo(args []string) error {
 	a.say("  require(%q).setup(options)", plan.Module)
 	a.say("Its options start as the listing's: %s", plan.Options)
 	return nil
+}
+
+// infoRecipe says what installing from a registry recipe does.
+func (a *app) infoRecipe(e registry.Entry, plan recipe.Plan) {
+	r := plan.Recipe
+	what := "everything"
+	if len(r.Files) > 0 {
+		names := make([]string, 0, len(r.Files))
+		for from := range r.Files {
+			names = append(names, from)
+		}
+		sort.Strings(names)
+		what = strings.Join(names, ", ")
+	}
+	if rel := r.Release; rel != nil {
+		a.say("rexpkg install %s downloads %s from the repository's latest release", e.ID, rel.Asset)
+		if rel.Checksums != "" {
+			a.say("and checks it against the release's %s.", rel.Checksums)
+		} else {
+			a.say("The release has no checksum file to check it against.")
+		}
+		a.say("rexpkg runs nothing from the archive. The plugin may, once Rex loads it.")
+		a.say("It copies %s into plugins/%s and loads it with", what, e.ID)
+	} else {
+		a.say("rexpkg install %s copies %s from the repository (its default branch)", e.ID, what)
+		a.say("into plugins/%s and loads it with", e.ID)
+	}
+	a.say("  require(%q).setup(options)", plan.Module)
+	if len(r.Bin) > 0 {
+		where := "your bin folder"
+		if a.binDir != "" {
+			where = tilde(a.binDir)
+		}
+		a.say("It links these commands into %s: %s", where, strings.Join(r.Bin, ", "))
+	}
+	a.say("Its options start as: %s", plan.Options)
+	for _, note := range r.Notes {
+		a.say("Note: %s", recipe.Fill(note, a.paths.PluginDir(e.ID)))
+	}
+	a.say("The registry's maintainers wrote these steps, not the plugin's author.")
 }
 
 func (a *app) cmdList(args []string) error {
@@ -148,7 +192,7 @@ func (a *app) cmdList(args []string) error {
 		if l.Updated != nil {
 			date = *l.Updated
 		}
-		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n", l.ID, gitsrc.Short(l.Commit), date.Local().Format("2006-01-02"), a.localState(l))
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n", l.ID, l.At(), date.Local().Format("2006-01-02"), a.localState(l))
 	}
 	return tw.Flush()
 }

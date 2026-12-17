@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/bedirhangull/rexpkg/internal/recipe"
 )
 
 func TestAddOption(t *testing.T) {
@@ -113,5 +115,49 @@ func TestHashTreeSeesEdits(t *testing.T) {
 	b, _ := HashTree(dir)
 	if a == b {
 		t.Fatal("hash did not change")
+	}
+}
+
+func TestLoaderAddsALuaRootForRecipePlugins(t *testing.T) {
+	l := &Lock{Plugins: []Locked{
+		{ID: "plain", Module: "plugins.plain", Source: recipe.Source{Kind: recipe.Dir}},
+		{ID: "tool", Module: "tool", Source: recipe.Source{Kind: recipe.Tree}},
+		{ID: "built", Module: "built", Source: recipe.Source{Kind: recipe.Release}},
+	}}
+	text := Loader(l)
+	for _, want := range []string{
+		`load_plugin("plain", "plugins.plain")` + "\n",
+		`load_plugin("tool", "tool", true)` + "\n",
+		`load_plugin("built", "built", true)` + "\n",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("loader lacks %s:\n%s", want, text)
+		}
+	}
+}
+
+// A rexpkg from before recipes refuses a lock it would otherwise write a
+// broken loader for: version 2 marks one with a recipe plugin in it.
+func TestLockVersionFollowsWhatIsInIt(t *testing.T) {
+	l := &Lock{}
+	l.Put(Locked{ID: "plain", Source: recipe.Source{Kind: recipe.Dir}})
+	if !strings.Contains(string(l.Encode()), `"version": 1`) {
+		t.Fatalf("a lock without recipe plugins isn't version 1:\n%s", l.Encode())
+	}
+	l.Put(Locked{ID: "tool", Source: recipe.Source{Kind: recipe.Tree}, Links: []Link{{Name: "tool", Path: "/b/tool"}}})
+	if !strings.Contains(string(l.Encode()), `"version": 2`) {
+		t.Fatalf("a lock with a recipe plugin isn't version 2:\n%s", l.Encode())
+	}
+	path := filepath.Join(t.TempDir(), "lock.json")
+	if err := WriteFileAtomic(path, l.Encode(), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	back, err := ReadLock(path)
+	if err != nil || back.Get("tool") == nil || back.Get("tool").Links[0].Path != "/b/tool" {
+		t.Fatalf("version 2 didn't read back: %+v %v", back, err)
+	}
+	l.Remove("tool")
+	if !strings.Contains(string(l.Encode()), `"version": 1`) {
+		t.Fatal("removing the recipe plugin didn't bring the lock back to version 1")
 	}
 }

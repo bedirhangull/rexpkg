@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/bedirhangull/rexpkg/internal/gitsrc"
@@ -56,13 +58,22 @@ func (a *app) cmdDoctor(args []string) error {
 	case err != nil:
 		bad("rexpkg/init.lua is missing: run rexpkg init")
 	case string(loader) != store.Loader(lock):
-		bad("rexpkg/init.lua doesn't match rexpkg/lock.json: run rexpkg init to write it again")
+		// A loader from an older rexpkg still loads the plugins that
+		// version could install, so only the newer kind makes it an error.
+		say := note
+		for _, l := range lock.Plugins {
+			if l.Arranged() {
+				say = bad
+			}
+		}
+		say("rexpkg/init.lua isn't what this rexpkg writes for rexpkg/lock.json: run rexpkg init to write it again")
 	default:
 		ok("rexpkg/init.lua matches rexpkg/lock.json (%d plugins)", len(lock.Plugins))
 	}
 	if !fileExists(p.Options) {
 		bad("rexpkg/options.lua is missing: run rexpkg init")
 	}
+	var offPath []string
 	for _, l := range lock.Plugins {
 		switch a.localState(l) {
 		case "missing":
@@ -70,6 +81,20 @@ func (a *app) cmdDoctor(args []string) error {
 		case "edited":
 			note("plugins/%s has local edits; rexpkg update won't overwrite them without --force", l.ID)
 		}
+		for _, link := range l.Links {
+			dir := filepath.Dir(link.Path)
+			switch {
+			case !a.ours(link.Path, l.ID):
+				note("%s is no longer rexpkg's link to %s's %s: remove %s and install it again to link it", tilde(link.Path), l.ID, link.Name, l.ID)
+			case !onPath(dir):
+				if !slices.Contains(offPath, dir) {
+					offPath = append(offPath, dir)
+				}
+			}
+		}
+	}
+	for _, dir := range offPath {
+		note("%s isn't on your PATH, so a shell won't find the commands rexpkg linked there", tilde(dir))
 	}
 
 	if !rexReady {

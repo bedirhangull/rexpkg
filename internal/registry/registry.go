@@ -30,6 +30,47 @@ type Install struct {
 	Run     string `json:"run,omitempty"`
 }
 
+// Recipe says how rexpkg installs a plugin whose listing it can't follow:
+// one with helper commands, its Lua in a folder of its own, or a release
+// archive. The registry's maintainers write it; the plugin's author doesn't
+// have to do anything.
+//
+// rexpkg arranges the plugin as plugins/<id>/ with its Lua under lua/ (which
+// goes on package.path) and its commands under bin/.
+type Recipe struct {
+	// Module is what init.lua would require, such as rex-beside.
+	Module string `json:"module"`
+	// Files maps a path in the repository, or in the release archive, to
+	// where it goes in the plugin's folder. Empty copies everything as it is.
+	Files map[string]string `json:"files,omitempty"`
+	// Bin names the commands in the plugin's bin/ to link into the person's
+	// own bin folder.
+	Bin []string `json:"bin,omitempty"`
+	// Replace swaps placeholders in a file of the plugin's folder: file,
+	// then placeholder, then its text. {dir} and {bin} stand for the
+	// plugin's folder and its bin/.
+	Replace map[string]map[string]string `json:"replace,omitempty"`
+	// Options is the Lua table the plugin's setup starts with. {dir} and
+	// {bin} work here too.
+	Options string `json:"options,omitempty"`
+	// Notes are shown after an install: what is left for the person to do.
+	Notes []string `json:"notes,omitempty"`
+	// Release takes the files from the repository's latest GitHub release
+	// instead of its source tree.
+	Release *Release `json:"release,omitempty"`
+}
+
+// Release names the archive of a GitHub release to install from.
+type Release struct {
+	// Asset is the archive's name. {tag}, {version} (the tag without a
+	// leading v), {os} and {arch} are filled in.
+	Asset string `json:"asset"`
+	// Checksums is the release file listing each asset's SHA-256.
+	Checksums string `json:"checksums,omitempty"`
+	// Strip drops this many leading folders from every path in the archive.
+	Strip int `json:"strip,omitempty"`
+}
+
 // Entry is one listed plugin.
 type Entry struct {
 	ID            string   `json:"id"`
@@ -45,6 +86,9 @@ type Entry struct {
 	Platforms     []string `json:"platforms,omitempty"`
 	MinRexVersion string   `json:"minRexVersion,omitempty"`
 	Install       Install  `json:"install"`
+	// Recipe is kept as published, so a recipe this rexpkg can't read
+	// leaves the rest of the registry readable. recipe.For decodes it.
+	Recipe json.RawMessage `json:"recipe,omitempty"`
 }
 
 // Registry is the published file.

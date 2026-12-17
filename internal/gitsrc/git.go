@@ -20,6 +20,9 @@ type Fetcher struct {
 	// CloneURL turns a repository address into what git clones. Nil clones
 	// the address with .git added. Tests point it at local repositories.
 	CloneURL func(repo string) string
+	// ReleaseURL turns a repository address into the one its releases are
+	// downloaded from. Nil uses the repository itself. Tests set it.
+	ReleaseURL func(repo string) string
 }
 
 // Checkout is a clone of a repository at one commit, in a temporary folder.
@@ -27,6 +30,10 @@ type Checkout struct {
 	Dir    string
 	Commit string
 	root   string
+	// Tag and Digest are set for a release: its tag, and the SHA-256 of the
+	// archive it was unpacked from. Commit is empty then.
+	Tag    string
+	Digest string
 }
 
 // Close deletes the clone.

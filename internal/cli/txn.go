@@ -16,6 +16,7 @@ type txn struct {
 	order []string
 	moves []move // applied, undone in reverse
 	trash []string
+	links []string // symlinks this change made, removed when it is undone
 	temps []string // removed whether the change is kept or not
 	done  bool
 }
@@ -71,6 +72,21 @@ func (t *txn) moveAway(path string) error {
 	return nil
 }
 
+// symlink makes path a link to target, or leaves it when it already is one.
+func (t *txn) symlink(target, path string) error {
+	if to, err := os.Readlink(path); err == nil && to == target {
+		return nil
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	if err := os.Symlink(target, path); err != nil {
+		return err
+	}
+	t.links = append(t.links, path)
+	return nil
+}
+
 func (t *txn) removeAlways(path string) { t.temps = append(t.temps, path) }
 
 // rollback undoes every move and write, newest first.
@@ -79,6 +95,9 @@ func (t *txn) rollback() {
 		return
 	}
 	t.done = true
+	for _, path := range t.links {
+		os.Remove(path)
+	}
 	for i := len(t.moves) - 1; i >= 0; i-- {
 		m := t.moves[i]
 		os.RemoveAll(m.from)

@@ -23,6 +23,8 @@ type env struct {
 	cfg      string // init.lua
 	repos    string
 	registry string
+	bin      string // where commands are linked, when a test passes --bin-dir
+	releases string // base address of the test release server
 }
 
 func newEnv(t *testing.T) *env {
@@ -33,15 +35,21 @@ func newEnv(t *testing.T) *env {
 		}
 	}
 	root := t.TempDir()
-	e := &env{t: t, cfg: filepath.Join(root, "config", "init.lua"), repos: filepath.Join(root, "repos"), registry: filepath.Join(root, "registry.json")}
+	e := &env{
+		t: t, cfg: filepath.Join(root, "config", "init.lua"), repos: filepath.Join(root, "repos"),
+		registry: filepath.Join(root, "registry.json"), bin: filepath.Join(root, "bin"),
+	}
 	os.MkdirAll(filepath.Dir(e.cfg), 0o755)
 	os.WriteFile(e.cfg, []byte("rex.bind(\"alt+cmd+1\", \"pane.zoom\")\n"), 0o644)
 
 	old := newFetcher
 	newFetcher = func() gitsrc.Fetcher {
-		return gitsrc.Fetcher{CloneURL: func(repo string) string {
-			return "file://" + filepath.Join(e.repos, filepath.Base(repo))
-		}}
+		return gitsrc.Fetcher{
+			CloneURL: func(repo string) string {
+				return "file://" + filepath.Join(e.repos, filepath.Base(repo))
+			},
+			ReleaseURL: func(repo string) string { return e.releases + "/" + filepath.Base(repo) },
+		}
 	}
 	oldReload := reloadFunc
 	reloadFunc = func() error { t.Fatal("tests must not reload Rex"); return nil }

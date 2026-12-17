@@ -39,9 +39,11 @@ Flags:
   --ref REF          install: a branch, tag or commit instead of the listing's branch
   --bare             install: start with empty options instead of the listing's setup{...}
   --check            update: show what would change and change nothing
-  --force            install: replace a plugins/<id> folder rexpkg didn't make, or install
-                     when init.lua already loads the plugin; update, remove: go ahead over
-                     local edits
+  --bin-dir DIR      install, update: where a plugin's commands are linked (default:
+                     REXPKG_BIN, else ~/.local/bin)
+  --force            install: replace a plugins/<id> folder or a command rexpkg didn't
+                     make, or install when init.lua already loads the plugin; update,
+                     remove: go ahead over local edits
 
 rexpkg checks every change with rex config check before keeping it, and puts
 everything back when the plugin fails to load.
@@ -54,6 +56,7 @@ type options struct {
 	config   string
 	registry string
 	ref      string
+	binDir   string
 	yes      bool
 	noReload bool
 	refresh  bool
@@ -63,16 +66,19 @@ type options struct {
 }
 
 type app struct {
-	o       options
-	version string
-	out     io.Writer
-	errw    io.Writer
-	in      *os.File
-	paths   store.Paths
-	live    bool // paths.Config is the account's own init.lua
-	reg     *registry.Registry
-	fetcher gitsrc.Fetcher
-	reload  bool // a change was kept and Rex should read its configuration again
+	o         options
+	version   string
+	out       io.Writer
+	errw      io.Writer
+	in        *os.File
+	paths     store.Paths
+	live      bool   // paths.Config is the account's own init.lua
+	binDir    string // where plugins' commands are linked; "" links nothing
+	binChosen bool   // binDir came from --bin-dir or REXPKG_BIN
+	noBin     string // why, when binDir is ""
+	reg       *registry.Registry
+	fetcher   gitsrc.Fetcher
+	reload    bool // a change was kept and Rex should read its configuration again
 }
 
 // newFetcher makes the git fetcher. Tests replace it to clone local repositories.
@@ -131,7 +137,9 @@ func run(args []string, version string, out, errw io.Writer) error {
 
 func parseArgs(args []string) (options, []string, error) {
 	var o options
-	values := map[string]*string{"--config": &o.config, "--registry": &o.registry, "--ref": &o.ref}
+	values := map[string]*string{
+		"--config": &o.config, "--registry": &o.registry, "--ref": &o.ref, "--bin-dir": &o.binDir,
+	}
 	bools := map[string]*bool{
 		"-y": &o.yes, "--yes": &o.yes, "--no-reload": &o.noReload, "--refresh": &o.refresh,
 		"--force": &o.force, "--bare": &o.bare, "--check": &o.check,
@@ -188,7 +196,7 @@ func (a *app) setup() error {
 	}
 	a.paths = store.For(config)
 	a.live = store.SameFile(config, def)
-	return nil
+	return a.binFolder()
 }
 
 // registry loads the registry once.
