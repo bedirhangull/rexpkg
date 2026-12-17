@@ -92,7 +92,12 @@ func (a *app) cmdInit(args []string) error {
 	if text != "" && !strings.HasSuffix(text, "\n") {
 		text += "\n"
 	}
-	if err := t.write(p.Config, []byte(text+initSnippet)); err != nil {
+	snippet := initSnippet
+	if strings.TrimSpace(text) == "" {
+		// An empty or new file gets the lines alone, without a blank line above them.
+		text, snippet = "", strings.TrimPrefix(initSnippet, "\n")
+	}
+	if err := t.write(p.Config, []byte(text+snippet)); err != nil {
 		return t.fail(err)
 	}
 
